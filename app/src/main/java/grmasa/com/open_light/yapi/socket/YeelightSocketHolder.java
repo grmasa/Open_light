@@ -16,9 +16,9 @@ import java.net.Socket;
  */
 public class YeelightSocketHolder {
     /**
-     * Default socket timeout
+     * Default socket timeout - increased for Android 16 compatibility
      */
-    private static int SOCKET_TIMEOUT = 1000;
+    private static int SOCKET_TIMEOUT = 5000;
     /**
      * Socket IP
      */
@@ -58,8 +58,14 @@ public class YeelightSocketHolder {
         try {
             InetSocketAddress inetSocketAddress = new InetSocketAddress(ip, port);
             Socket socket = new Socket();
-            socket.connect(inetSocketAddress, YeelightSocketHolder.SOCKET_TIMEOUT);
+            
+            // Android 16 compatible socket configuration
             socket.setSoTimeout(SOCKET_TIMEOUT);
+            socket.setKeepAlive(true);
+            socket.setTcpNoDelay(true);
+            
+            socket.connect(inetSocketAddress, SOCKET_TIMEOUT);
+            
             this.socketReader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
             this.socketWriter = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream()));
         } catch (Exception e) {

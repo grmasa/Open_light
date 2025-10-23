@@ -25,8 +25,10 @@ import java.util.Objects;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.net.UnknownHostException;
 import java.util.HashMap;
+import java.util.Enumeration;
 
 import grmasa.com.open_light.db.Bulb;
 import grmasa.com.open_light.db.Db;
@@ -101,7 +103,22 @@ public class Setup_step2 extends AppCompatActivity {
         ArrayList<String> devices = new ArrayList<>();
         try {
             datagramSocket = new DatagramSocket();
-            DatagramPacket dpSend = new DatagramPacket(message.getBytes(), message.getBytes().length, InetAddress.getByName(UDP_HOST), UDP_PORT);
+            
+            // Android 16 compatible multicast binding
+            InetAddress multicastAddress = InetAddress.getByName(UDP_HOST);
+            NetworkInterface networkInterface = NetworkInterface.getByInetAddress(
+                InetAddress.getByName(getLocalIpAddress()));
+            
+            if (networkInterface != null) {
+                datagramSocket.setNetworkInterface(networkInterface);
+            }
+            
+            DatagramPacket dpSend = new DatagramPacket(
+                message.getBytes(), 
+                message.getBytes().length, 
+                multicastAddress, 
+                UDP_PORT
+            );
             datagramSocket.send(dpSend);
             while (true) {
                 byte[] buff = new byte[1024];
@@ -240,5 +257,24 @@ public class Setup_step2 extends AppCompatActivity {
             return true;
         }
         return false;
+    }
+
+    private String getLocalIpAddress() {
+        try {
+            for (Enumeration<NetworkInterface> en = NetworkInterface.getNetworkInterfaces(); 
+                 en.hasMoreElements();) {
+                NetworkInterface intf = en.nextElement();
+                for (Enumeration<InetAddress> enumIpAddr = intf.getInetAddresses(); 
+                     enumIpAddr.hasMoreElements();) {
+                    InetAddress inetAddress = enumIpAddr.nextElement();
+                    if (!inetAddress.isLoopbackAddress() && inetAddress instanceof java.net.Inet4Address) {
+                        return inetAddress.getHostAddress();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return null;
     }
 }

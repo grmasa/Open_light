@@ -1,14 +1,18 @@
 package grmasa.com.open_light;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.StrictMode;
 import android.provider.Settings;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import com.google.android.material.tabs.TabLayout;
 import androidx.viewpager.widget.ViewPager;
 import androidx.appcompat.app.AlertDialog;
@@ -25,12 +29,66 @@ import com.squareup.picasso.Picasso;
 public class MainActivity extends AppCompatActivity {
 
     private AlertDialog alertDialog = null;
+    private static final int PERMISSION_REQUEST_CODE = 1001;
+    private static final String[] REQUIRED_PERMISSIONS = {
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+        Manifest.permission.NEARBY_WIFI_DEVICES
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        // Check and request permissions for Android 16
+        if (!hasRequiredPermissions()) {
+            requestPermissions(REQUIRED_PERMISSIONS, PERMISSION_REQUEST_CODE);
+            return;
+        }
+
+        initializeApp();
+    }
+
+    private boolean hasRequiredPermissions() {
+        for (String permission : REQUIRED_PERMISSIONS) {
+            if (ContextCompat.checkSelfPermission(this, permission) 
+                != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == PERMISSION_REQUEST_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // Permissions granted, initialize app
+                initializeApp();
+            } else {
+                // Permissions denied, show explanation
+                showPermissionExplanation();
+            }
+        }
+    }
+
+    private void showPermissionExplanation() {
+        new AlertDialog.Builder(this)
+            .setTitle("Permissions Required")
+            .setMessage("This app needs location permission to discover Yeelight bulbs on your network. Please grant the required permissions to continue.")
+            .setPositiveButton("Grant Permission", (dialog, which) -> {
+                requestPermissions(REQUIRED_PERMISSIONS, PERMISSION_REQUEST_CODE);
+            })
+            .setNegativeButton("Cancel", (dialog, which) -> {
+                finish();
+            })
+            .setCancelable(false)
+            .show();
+    }
+
+    private void initializeApp() {
         StrictMode.ThreadPolicy policy = new StrictMode.ThreadPolicy.Builder().permitAll().build();
         StrictMode.setThreadPolicy(policy);
 

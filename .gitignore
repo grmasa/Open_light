@@ -1,0 +1,17 @@
+# Documentation and analysis notes (not for public repo)
+.notes/
+
+# Android build files
+*.apk
+*.aab
+
+# IDE files
+.idea/
+*.iml
+
+# Gradle files
+.gradle/
+build/
+
+# Local configuration
+local.properties
